@@ -107,6 +107,10 @@ function runBlocks(blocks, { args, preset, dedent = false }) {
     for (const k of ['GSD_WS', 'GSD_WORKSTREAM', 'GSD_ARGS', 'TDD_MODE', 'PLAN_PRE_HOOKS_JSON', 'EXECUTE_POST_HOOKS_JSON']) delete env[k];
     // For the calls that pass the phase directory: the space splits the value if a call drops its quotes.
     env.PHASE_DIR = 'PHASE DIR';
+    // code-review-disposition.md renders code-review:post only after a ledger write, so give it a review to record.
+    env.PHASE_NUMBER = '1';
+    fs.mkdirSync(path.join(dir, 'PHASE DIR'));
+    fs.writeFileSync(path.join(dir, 'PHASE DIR', '01-REVIEW.md'), '---\nstatus: issues_found\n---\n### CR-01: a finding\n');
     if (preset !== undefined) env.GSD_WS = preset;
     // bash, not sh: the blocks use `read -d`, `[[ ]]` and `$'\n'`, which dash does not have.
     const r = runHook(posix(scriptFile), [], { interpreter: 'bash', cwd: dir, env });
@@ -175,6 +179,7 @@ const CALL_ARGUMENTS = {
   'gsd-core/workflows/code-review/steps/reviewer-rules.md': [raw('execute:post')],
   'gsd-core/workflows/discuss-phase.md': [raw('discuss:pre'), raw('discuss:post')],
   'gsd-core/workflows/execute-phase.md': [raw('execute:post'), TDD, raw('execute:wave:pre'), raw('execute:wave:post')],
+  'gsd-core/workflows/execute-phase/steps/code-review-disposition.md': [raw('code-review:post')],
   'gsd-core/workflows/execute-phase/steps/pre-execute-gate-hooks.md': [raw('execute:pre')],
   'gsd-core/workflows/execute-phase/steps/tdd-gate-split-dispatch.md': [TDD],
   'gsd-core/workflows/execute-phase/steps/verify-phase-goal.md': [TDD, raw('execute:post'), raw('verify:post'), raw('execute:post')],
@@ -192,7 +197,7 @@ describe('#6925 loop render-hooks calls forward the named workstream', () => {
   const calls = renderHookCalls();
 
   test('the scan finds exactly the known call sites (a new call site updates this count and must forward --ws)', () => {
-    assert.equal(calls.length, 32, `expected 32 render-hooks calls, saw ${calls.length}`);
+    assert.equal(calls.length, 33, `expected 33 render-hooks calls, saw ${calls.length}`);
     assert.ok(calls.some((c) => c.file === 'gsd-core/references/autonomous-ui-design-contract.md'), 'the references directory is scanned');
   });
 
