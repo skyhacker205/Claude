@@ -5300,6 +5300,20 @@
       ]
     },
     {
+      "verb": "verification.record-gates",
+      "aliases": [],
+      "positionals": 3,
+      "flags": {},
+      "required": [],
+      "needs": [
+        [
+          "<1>"
+        ]
+      ],
+      "workstreamScoped": true,
+      "interleavedPositionals": true
+    },
+    {
       "verb": "verification.resolve-file",
       "aliases": [],
       "positionals": 3,

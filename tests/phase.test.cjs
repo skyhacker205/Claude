@@ -22357,6 +22357,8 @@ describe('documented shell blocks do not take a removal leftover for a phase (#7
     return { tmpDir, root: planning.split(path.sep).join('/') };
   }
 
+  // The regression gate asks the report owner for each phase; the other blocks call no command.
+  const REAL_CLI = `gsd_run() { node '${path.join(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs').split(path.sep).join('/')}' "$@"; }`;
   const loop = ['(shopt -s nullglob dotglob', 'for f in'];
   const BLOCKS = [
     ['gsd-core/references/autonomous-smart-discuss.md', ...loop],
@@ -22365,7 +22367,7 @@ describe('documented shell blocks do not take a removal leftover for a phase (#7
     ['gsd-core/workflows/import.md', ...loop],
     ['gsd-core/workflows/verify-work.md', ...loop],
     ['gsd-core/workflows/discuss-phase.md', '(shopt -s dotglob||', '(shopt -s dotglob||'],
-    ['gsd-core/workflows/execute-phase/steps/regression-gate.md', 'PRIOR_VERIFICATIONS=$(shopt', 'PRIOR_VERIFICATIONS=$(shopt'],
+    ['gsd-core/workflows/execute-phase/steps/regression-gate.md', 'PRIOR_VERIFICATIONS=$(shopt', 'done) || exit 1'],
     ['gsd-core/workflows/progress/steps/forensic-audit.md', 'grep -rl ', 'grep -rl '],
   ];
 
@@ -22374,7 +22376,7 @@ describe('documented shell blocks do not take a removal leftover for a phase (#7
       const { root } = fixture(t);
       const result = runBash(span(file, from, through), { stdout: '', rc: 0 }, {
         setE: false,
-        preamble: [`PLANNING_ROOT='${root}'`, 'PHASE_DIR=/nonexistent', 'GRADUATION_WINDOW=99'],
+        preamble: [REAL_CLI, `PLANNING_ROOT='${root}'`, 'PHASE_DIR=/nonexistent', 'GRADUATION_WINDOW=99'],
         probe: 'printf \'%s\\n\' "${PRIOR_VERIFICATIONS:-}"',
       });
       assert.ok(result.stdout.includes('01-alpha/'), result.stdout + result.stderr);

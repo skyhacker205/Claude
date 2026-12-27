@@ -759,6 +759,7 @@ const DECLARED_VERBS: Record<string, VerbSpec> = {
 
   // verification
   'verification.status': WORD_SLOT,
+  'verification.record-gates': WORD_SLOT,
   'verification.resolve-file': WORD_SLOT,
   // An empty value is a value: `jq` prints nothing for an unknown phase, which reads as not marked.
   'verification.all-summarized': {
@@ -1290,6 +1291,7 @@ const NEEDS: Record<string, string[][]> = {
   'verification.all-summarized': [ONE, ['plan-index', 'filter-active']],
   'verification.append-audit': [ONE],
   'verification.fingerprint': [ONE],
+  'verification.record-gates': [ONE],
   'verification.resolve-file': [ONE],
   'verification.status': [ONE],
   'verify-path-exists': [ONE],
@@ -1362,7 +1364,7 @@ export const WORKSTREAM_DEPENDENT: readonly string[] = deepFreeze([
   'state.signal-resume', 'state.signal-waiting', 'state.sync', 'state.update', 'state.update-progress',
   'state.validate', 'stats.json', 'teams-status', 'template.fill', 'todo.match-phase', 'uat.complete-session',
   'uat.render-checkpoint', 'validate.agents', 'validate.consistency', 'validate.context', 'validate.health',
-  'verification.all-summarized', 'verification.status', 'verify.codebase-drift', 'verify.context-drift',
+  'verification.all-summarized', 'verification.record-gates', 'verification.status', 'verify.codebase-drift', 'verify.context-drift',
   'verify.phase-completeness', 'verify.schema-drift', 'write-profile',
 ] as string[]);
 

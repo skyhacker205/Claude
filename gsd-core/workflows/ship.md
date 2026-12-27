@@ -74,7 +74,7 @@ Verify the work is ready to ship:
    : "${GSD_WS?}"
    STATUS=$(gsd_run query verification.status "${PHASE_DIR}" --pick status ${GSD_WS:+--ws=${GSD_WS##* }}) || { echo "verification.status refused this phase's report — see the error above. Fix it before shipping." >&2; exit 1; }
    ```
-   Only `passed` may ship. If `$STATUS` is `passed`, verification is complete — continue to the next preflight check; do not read any further verification field. A non-zero exit above is a hard error (a report `status` outside `passed | gaps_found | human_needed`): present the error and stop.
+   Only `passed` or `skipped` may ship: continue to the next preflight check and read no other verification field. On `skipped` (#6943: verifier off), use the `skipped` wording given below. A non-zero exit above is a hard error (a report `status` outside `passed | gaps_found | human_needed`): present the error and stop.
 
    Any other value (including `gaps_found`, `human_needed`, `stale`, `missing`, and `phase_dir_not_found`) blocks with `PHASE_VERIFICATION_INCOMPLETE`. Only then, read the two message fields:
    ```bash
@@ -263,7 +263,7 @@ Read ROADMAP.md for phase goal. Read VERIFICATION.md for verification status.
 
 **Phase {N}: {Name}**
 **Goal:** {goal from ROADMAP.md}
-**Status:** Verified ✓
+**Status:** {Verified ✓ | Verification skipped (workflow.verifier: false)}
 
 {One paragraph synthesized from SUMMARY.md files — what was built}
 ```
@@ -294,6 +294,8 @@ For each SUMMARY.md in the phase directory:
 - [x] Automated verification: {pass/fail from VERIFICATION.md}
 - {human verification items from VERIFICATION.md, if any}
 ```
+
+On `skipped`, only: `- [ ] Automated verification: skipped (workflow.verifier: false)`.
 
 **6. Decisions section:**
 ```markdown
@@ -623,7 +625,7 @@ Each dispatch is best-effort: if it errors, record a warning and continue — ne
 PR: #{number} ({url})
 Branch: {branch} → ${BASE_BRANCH}
 Commits: {count}
-Verification: ✓ Passed
+Verification: {✓ Passed | skipped (workflow.verifier: false)}
 Requirements: {N} REQ-IDs addressed
 
 Next steps:

@@ -104,7 +104,7 @@ if [[ "$INIT" == @file:* ]]; then INIT=$(cat "${INIT#@file:}"); fi
 AGENT_SKILLS=$(gsd_run query agent-skills gsd-executor ${GSD_WS:+--ws=${GSD_WS##* }})
 ```
 
-Parse JSON for: `executor_model`, `verifier_model`, `commit_docs`, `parallelization`, `branching_strategy`, `branch_name` as `BRANCH_NAME`, `phase_found`, `phase_dir` as `PHASE_DIR`, `phase_number` as `PHASE_NUMBER`, `padded_phase`, `phase_name`, `phase_slug`, `plans`, `incomplete_plans`, `plan_count`, `incomplete_count`, `state_exists`, `roadmap_exists`, `phase_req_ids` as `PHASE_REQ_IDS`, `response_language`, `requirements_path`, `section_manifest`, `threat_id_duplicate_count`, `advisor_notice` (print verbatim if set). Shell variables do not survive between blocks: write these values into each block that reads them.
+Parse JSON for: `executor_model`, `verifier_model`, `verifier_enabled`, `commit_docs`, `parallelization`, `branching_strategy`, `branch_name` as `BRANCH_NAME`, `phase_found`, `phase_dir` as `PHASE_DIR`, `phase_number` as `PHASE_NUMBER`, `padded_phase`, `phase_name`, `phase_slug`, `plans`, `incomplete_plans`, `plan_count`, `incomplete_count`, `state_exists`, `roadmap_exists`, `phase_req_ids` as `PHASE_REQ_IDS`, `response_language`, `requirements_path`, `section_manifest`, `threat_id_duplicate_count`, `advisor_notice` (print verbatim if set). Shell variables do not survive between blocks: write these values into each block that reads them.
 
 **Threat-ID gate (#4683):** if `threat_id_duplicate_count` is non-zero, read and execute `execute-phase/steps/threat-id-gate.md` BEFORE any dispatch — it is a hard stop (the full duplicate list is in `threat_id_duplicates`).
 
@@ -390,7 +390,7 @@ Branch on `$DECISION` — it already applies the order (filter, blocked, not-rea
   WAITING on incomplete predecessors, not finished — report it by name and exit (`execute-phase/steps/ready-wave-gate.md`).
 - **`resume-at-gates`** — the owner routes to execute-phase when the verify step never ran
   (`VERIFY_STATUS == missing`, #2868) and when covered source changed after the verifier ran (#4682), on both
-  sides of `PHASE_MARKED`. Report `$VERIFY_STATUS` with:
+  sides of `PHASE_MARKED` (or no GATES.json). Report `$VERIFY_STATUS`:
   `"All {plan_count} plans are summarized but no VERIFICATION.md exists — resuming at the phase gates (#2868)."`
   (or, for a stale report, "…verification is stale — resuming at the phase gates to re-run the verifier (#4682).")
      SKIP `cross_ai_delegation`, `execute_waves` and `checkpoint_handling` — there is no wave work
@@ -403,9 +403,8 @@ Branch on `$DECISION` — it already applies the order (filter, blocked, not-rea
      `verify_phase_goal` (the shared verification step: `verify_post_security_gate` →
      `code_review_gate` → `close_parent_artifacts` → `regression_gate` → verifier) →
      `update_roadmap`. Never skip `aggregate_results`, `code_review_gate` or `regression_gate` on
-     this path — the manual workaround this replaces skipped all three, and that gap is the reason
-     this route exists rather than telling users to spawn the verifier by hand.
-- **`update-roadmap`** — the report is fresh and `passed`, but the phase is not marked complete: the run died
+     this path.
+- **`update-roadmap`** — the report is fresh and `passed` (or `skipped`, #6943), but the phase is not marked complete: the run died
   between `verify_phase_goal` and `update_roadmap` (#3684). Verification EXISTS — do not redo it or the gates
   already run. Report `"Phase {X} is verified but never marked complete — resuming at update_roadmap (#3684)."`
   and continue directly at `update_roadmap`; the tail steps then run in their normal order. This is the ONLY
@@ -1233,7 +1232,7 @@ unreadable verdict stops too. In either case do not proceed to `close_parent_art
 `phase.complete`. Full
 contract: `gsd-core/references/execute-mvp-tdd.md` and the step's `code_review_gate`.
 
-Route on `$STATUS`: if `passed`, proceed to update_roadmap. Otherwise keep the phase pending — present `$NEXT_ACTION` to the user and, when `$NEXT_COMMAND` is non-empty, show it as the next command to run.
+Route on `$STATUS`: if `passed` or `skipped` (#6943: say so), proceed to update_roadmap. Otherwise keep the phase pending — present `$NEXT_ACTION` and, when `$NEXT_COMMAND` is non-empty, show it as the next command.
 
 **If human_needed:**
 
@@ -1303,8 +1302,9 @@ These items are tracked and will appear in `/gsd:progress` and `/gsd:audit-uat`.
 ```
 
 ```bash
+shopt -s nullglob 2>/dev/null || setopt NULL_GLOB 2>/dev/null
 : "${GSD_WS?}"
-gsd_run query commit "docs(phase-{X}): complete phase execution" ${GSD_WS:+--ws=${GSD_WS##* }} --files "{roadmap_path}" "{state_path}" "{requirements_path}" {phase_dir}/*-VERIFICATION.md
+gsd_run query commit "docs(phase-{X}): complete phase execution" ${GSD_WS:+--ws=${GSD_WS##* }} --files "{roadmap_path}" "{state_path}" "{requirements_path}" "{phase_dir}"/*-VERIFICATION.md "{phase_dir}"/GATES.jso[n]
 ```
 </step>
 
