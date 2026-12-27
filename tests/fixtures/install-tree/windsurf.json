@@ -574,5 +574,6 @@
   "scripts/lib/shipped-markdown.cjs",
   "scripts/lib/shipped-shell-table.cjs",
   "scripts/lib/suite-detection.cjs",
-  "scripts/lib/vendor-bundle.cjs"
+  "scripts/lib/vendor-bundle.cjs",
+  "scripts/slurm-adapter.cjs"
 ]

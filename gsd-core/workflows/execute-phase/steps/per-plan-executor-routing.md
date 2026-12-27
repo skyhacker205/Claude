@@ -29,6 +29,10 @@ default `gsd-executor`. `plan_id` (the current plan's id, same scope step 2.5 us
   `EXECUTOR_MODEL`.
 - A hint naming a GSD non-executor role (for example `gsd-verifier`) is refused:
   `resolve-agent` prints a warning and `EXECUTOR_TYPE` stays `gsd-executor`.
+- `EXECUTOR_CONTRIBUTIONS` is the `into: executor` capability block of `execute:wave:pre` (#7143):
+  advisory, delivered once per executor prompt, re-read for every plan. The second block below always prints it;
+  substitute it for `${EXECUTOR_CONTRIBUTIONS}` (empty when none) in that plan's prompts,
+  checkpoint continuation included.
 - Effort comes from the hinted agent's own frontmatter; no `effort=` is passed.
 - A plan may instead declare `executor_runtime: <id>` (never together with `agent_hint`; refused at
   validation). With `workflow.cross_runtime_execution` on, the `dispatch-isolation` route resolves it
@@ -66,8 +70,22 @@ if [ "${ISOLATION:-}" = "orchestrator-worktree" ] && [ "$EXECUTOR_TYPE" != "gsd-
   echo "note: plan ${plan_id} routed to executor '${EXECUTOR_TYPE}', but orchestrator-worktree dispatch does not route subagent types in this release — using the default executor." >&2
 fi
 
-# The orchestrator reads these three lines and substitutes them into the Agent() template.
+# The orchestrator substitutes each printed KEY=value into the executor prompt.
 printf 'EXECUTOR_TYPE=%s\nEXECUTOR_MODEL=%s\nEXECUTOR_MODEL_SOURCE=%s\n' "$EXECUTOR_TYPE" "$EXECUTOR_MODEL" "$EXECUTOR_MODEL_SOURCE"
+```
+
+Then render the executor contributions (#7143):
+
+```bash
+IFS= read -rd '' GSD_ARGS <<'GSD_ARGS_END' || true
+$ARGUMENTS
+GSD_ARGS_END
+GSD_ARGS=${GSD_ARGS%$'\n'}
+# #4772: this file is Read, not textually substituted - write the parent command's original argument string in place of $ARGUMENTS so --ws reaches the query.
+GSD_WS=$(echo -E " $GSD_ARGS " | tr -s '[:space:]' ' ' | sed -nE 's/["'\'']([^"'\'' ]*)["'\'']/\1/g;s/.* --ws[= ]([[:alnum:]][[:alnum:]._-]*)["'\'']? .*/--ws \1/p')
+[ "$GSD_WS" ] || case " $GSD_ARGS " in *[[:space:]\"\']--ws[=[:space:]\"\']*) echo "ERROR: --ws needs a workstream name" >&2; exit 1;; esac
+EXECUTOR_CONTRIBUTIONS=$(gsd_run loop render-hooks execute:wave:pre ${GSD_WS:+--ws=${GSD_WS##* }} --into executor) || EXECUTOR_CONTRIBUTIONS=""
+printf 'EXECUTOR_CONTRIBUTIONS=%s\n' "$EXECUTOR_CONTRIBUTIONS"
 ```
 
 `gsd_run query resolve-agent` consults the **active runtime's agent directory**

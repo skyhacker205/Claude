@@ -11,7 +11,7 @@ In the tables, **Documented in** is the first documenting section, **Type** is t
 | Surface | Items | Documented | Fully documented | Missing items | Missing options |
 |---------|------:|-----------:|-----------------:|--------------:|----------------:|
 | [Slash commands](#slash-commands) | 73 | 73 | 73 | 0 | 0 |
-| [`gsd-tools` verbs](#gsd-tools-verbs) | 307 | 307 | 307 | 0 | 0 |
+| [`gsd-tools` verbs](#gsd-tools-verbs) | 310 | 310 | 310 | 0 | 0 |
 | [Config keys](#config-keys) | 133 | 133 | 133 | 0 | 0 |
 | [Agents](#agents) | 36 | 36 | 36 | 0 | 0 |
 | [Hooks](#hooks) | 33 | 33 | 33 | 0 | 0 |
@@ -175,6 +175,9 @@ In the tables, **Documented in** is the first documenting section, **Type** is t
 | `estimate-calibration` | [CLI-TOOLS.md#planning-estimates-and-project-checks](../CLI-TOOLS.md#planning-estimates-and-project-checks) | Reference | n/a | — |
 | `estimate-check` | [CLI-TOOLS.md#planning-estimates-and-project-checks](../CLI-TOOLS.md#planning-estimates-and-project-checks) | Reference | 2/2 | — |
 | `eval.score` | [CLI-TOOLS.md#query-evalscore](../CLI-TOOLS.md#query-evalscore) | Reference | 3/3 | — |
+| `external-job.poll` | [CLI-TOOLS.md#external-job-commands](../CLI-TOOLS.md#external-job-commands) | Reference | 2/2 | — |
+| `external-job.show` | [CLI-TOOLS.md#external-job-commands](../CLI-TOOLS.md#external-job-commands) | Reference | 1/1 | — |
+| `external-job.submit` | [CLI-TOOLS.md#external-job-commands](../CLI-TOOLS.md#external-job-commands) | Reference | 5/5 | — |
 | `extract-messages` | [CLI-TOOLS.md#session-profiling](../CLI-TOOLS.md#session-profiling) | Reference | 3/3 | — |
 | `find-phase` | [CLI-TOOLS.md#phase-commands](../CLI-TOOLS.md#phase-commands) | Reference | 1/1 | — |
 | `from-gsd2` | [CLI-TOOLS.md#utility-commands](../CLI-TOOLS.md#utility-commands) | Reference | 3/3 | — |
@@ -242,7 +245,7 @@ In the tables, **Documented in** is the first documenting section, **Type** is t
 | `learnings.query` | [CLI-TOOLS.md#learnings--the-global-knowledge-store](../CLI-TOOLS.md#learnings--the-global-knowledge-store) | Reference | 1/1 | — |
 | `list-seeds` | [CLI-TOOLS.md#utility-commands](../CLI-TOOLS.md#utility-commands) | Reference | n/a | — |
 | `list-todos` | [CLI-TOOLS.md#utility-commands](../CLI-TOOLS.md#utility-commands) | Reference | n/a | — |
-| `loop.render-hooks` | [CLI-TOOLS.md#loop-hooks](../CLI-TOOLS.md#loop-hooks) | Reference | 4/4 | — |
+| `loop.render-hooks` | [CLI-TOOLS.md#loop-hooks](../CLI-TOOLS.md#loop-hooks) | Reference | 5/5 | — |
 | `migrate-config` | [CLI-TOOLS.md#config-commands](../CLI-TOOLS.md#config-commands) | Reference | n/a | — |
 | `milestone.archive-quick` | [CLI-TOOLS.md#milestone-commands](../CLI-TOOLS.md#milestone-commands) | Reference | 1/1 | — |
 | `milestone.complete` | [CLI-TOOLS.md#milestone-complete-refuses-an-untrustworthy-window](../CLI-TOOLS.md#milestone-complete-refuses-an-untrustworthy-window) | Reference | 8/8 | — |

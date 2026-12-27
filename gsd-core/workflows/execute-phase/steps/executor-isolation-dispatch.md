@@ -229,7 +229,7 @@ for plan_id; do
 done
 ```
 
-First build the executor prompt. It is the **same prompt text the harness path's `Agent()` call uses** — same executor identity, same execution context, same required-reading contract — with only the harness-only framing removed: drop the `<worktree_branch_check>` build-time embed note (this backend pins the base itself via `worktree create --base` and verifies it at merge) and the `<parallel_execution>` harness block (its SUMMARY-commit semantics ride inside the embedded `execute-plan.md` worktree mode). Keep `<objective>`, `<execution_context>`, `<required_reading>`, `${AGENT_SKILLS}`, and `<success_criteria>` from the harness prompt — substituting the worktree-specific `<execution_context>` framing below. The checkpoint gate rule (#3370, in `per-plan-executor-routing.md`) applies here too: add no prompt text refusing or overriding auto-approval for the default `gate="blocking"` — only `blocking-human` always surfaces.
+First build the executor prompt. It is the **same prompt text the harness path's `Agent()` call uses** — same executor identity, same execution context, same required-reading contract — with only the harness-only framing removed: drop the `<worktree_branch_check>` build-time embed note (this backend pins the base itself via `worktree create --base` and verifies it at merge) and the `<parallel_execution>` harness block (its SUMMARY-commit semantics ride inside the embedded `execute-plan.md` worktree mode). Keep `<objective>`, `<execution_context>`, `<required_reading>`, `${AGENT_SKILLS}`, `${EXECUTOR_CONTRIBUTIONS}`, and `<success_criteria>` from the harness prompt — substituting the worktree-specific `<execution_context>` framing below. The checkpoint gate rule (#3370, in `per-plan-executor-routing.md`) applies here too: add no prompt text refusing or overriding auto-approval for the default `gate="blocking"` — only `blocking-human` always surfaces.
 
 #3637: the process-spawned child has NO host subagent machinery — nothing loads the `gsd-executor` agent definition or the execute-plan workflow unless THIS prompt carries them. A short objective-only prompt forces the child to reconstruct its role from the repository (skill discovery, inference) and leaves it unaware of the gitignored-planning skip semantics, which is how executors ended up force-staging gitignored `SUMMARY.md` files to satisfy an unconditional commit criterion. Build-time embeds below are therefore MANDATORY, and the empty-prompt and placeholder checks after the read fail closed: if any embed source cannot be read, do NOT spawn a generic process and hope — halt the wave (the fail-closed check after `dispatch-isolation` handles the worktree teardown).
 
@@ -238,7 +238,7 @@ Create the prompt file for THIS plan; the block prints its path as `PROMPT_FILE=
 ```bash
 # Compose the executor prompt for THIS plan (#5531). The prompt text below the
 # block is written to PROMPT_FILE with your file-writing tool, never through
-# the shell, so every substituted or inlined text (the ${AGENT_SKILLS} value,
+# the shell, so every substituted or inlined text (the ${AGENT_SKILLS} and ${EXECUTOR_CONTRIBUTIONS} values,
 # the role definition, the execute-plan/summary/checkpoints files) reaches the
 # prompt unchanged whatever quote characters it holds — apostrophes in a
 # persona must NEVER be escaped or stripped.
@@ -365,6 +365,7 @@ first — fall back to Grep/Glob if not accessible.
 </mcp_tools>
 
 ${AGENT_SKILLS}
+${EXECUTOR_CONTRIBUTIONS}
 
 <success_criteria>
 - [ ] All tasks executed
@@ -433,23 +434,29 @@ rm -f -- "$PROMPT_FILE" || { echo "FATAL: could not remove the executor prompt f
 # These run BEFORE worktree creation, so a gate exit leaves nothing to tear
 # down; the post-dispatch-isolation fail-closed check governs the worktree
 # itself once one exists.
-grep -q '<required_reading>' <<<"$EXECUTOR_PROMPT" || {
+# Advisory capability text is not template text: the marker guards below skip its block (#7143).
+_PROMPT_TEMPLATE=$(LC_ALL=C sed '/^<capability_executor_rules>/,/^<\/capability_executor_rules>/d' <<<"$EXECUTOR_PROMPT") || _PROMPT_TEMPLATE=$EXECUTOR_PROMPT
+grep -q '<required_reading>' <<<"$_PROMPT_TEMPLATE" || {
   echo "FATAL: executor prompt for plan {plan_number} is missing the required-reading contract — the template is truncated. Halting rather than spawning a generic process." >&2
   exit 1
 }
-grep -q 'skipped_gitignored' <<<"$EXECUTOR_PROMPT" || {
+grep -q 'skipped_gitignored' <<<"$_PROMPT_TEMPLATE" || {
   echo "FATAL: executor prompt for plan {plan_number} is missing the gitignored-planning skip semantics — executors without them force-stage planning artifacts (#3637). Halting." >&2
   exit 1
 }
-grep -q 'Inline the actual contents' <<<"$EXECUTOR_PROMPT" && {
+grep -q 'Inline the actual contents' <<<"$_PROMPT_TEMPLATE" && {
   echo "FATAL: executor prompt for plan {plan_number} still contains its compose-time placeholder — the build-time embeds were not performed. Halting rather than dispatching instructions-about-instructions (#3637)." >&2
   exit 1
 }
-grep -q '\${AGENT_SKILLS}' <<<"$EXECUTOR_PROMPT" && {
+grep -q '\${AGENT_SKILLS}' <<<"$_PROMPT_TEMPLATE" && {
   echo "FATAL: executor prompt for plan {plan_number} still contains the un-substituted \${AGENT_SKILLS} marker — the role definition was not spliced in (#3637). Halting." >&2
   exit 1
 }
-if grep -q '\${TDD_APPLICABLE' <<<"$EXECUTOR_PROMPT"; then
+grep -qF "\${EXECUTOR_CONTRIBUTIONS}" <<<"$_PROMPT_TEMPLATE" && {
+  echo "FATAL: executor prompt for plan {plan_number} still contains the un-substituted \${EXECUTOR_CONTRIBUTIONS} marker — the contributions block or its empty value was not spliced in (#7143). Halting." >&2
+  exit 1
+}
+if grep -q '\${TDD_APPLICABLE' <<<"$_PROMPT_TEMPLATE"; then
   echo "FATAL: executor prompt for plan {plan_number} still contains the un-substituted \${TDD_APPLICABLE marker — the TDD-applicability decision was not resolved into the prompt (#4266). Halting." >&2
   exit 1
 fi

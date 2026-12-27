@@ -370,11 +370,11 @@ const DECLARED_VERBS: Record<string, VerbSpec> = {
   scaffold: { positionals: 2, valueFlags: ['phase'], multiwordFlags: ['name'] },
   'loop.render-hooks': {
     positionals: 3,
-    valueFlags: ['active-cap', 'after-fingerprint', 'config-dir', 'runtime'],
-    eqFlags: ['active-cap', 'after-fingerprint', 'config-dir', 'runtime'],
-    nonEmptyFlags: ['active-cap', 'after-fingerprint', 'config-dir', 'runtime'],
+    valueFlags: ['active-cap', 'after-fingerprint', 'config-dir', 'into', 'runtime'],
+    eqFlags: ['active-cap', 'after-fingerprint', 'config-dir', 'into', 'runtime'],
+    nonEmptyFlags: ['active-cap', 'after-fingerprint', 'config-dir', 'into', 'runtime'],
     // Only the `=` form was ever trimmed; a space-form value reaches the handler as typed.
-    trimEqFlags: ['active-cap', 'after-fingerprint', 'config-dir', 'runtime'],
+    trimEqFlags: ['active-cap', 'after-fingerprint', 'config-dir', 'into', 'runtime'],
   },
   // `--json` is accepted and ignored: the index is JSON either way and callers pass it.
   'phase-plan-index': { positionals: 2, booleanFlags: JSON_FLAG },
@@ -538,6 +538,12 @@ const DECLARED_VERBS: Record<string, VerbSpec> = {
   'review-scope.select': { positionals: 2, valueFlags: ['phase-dir'], requiredFlags: ['phase-dir'], nonEmptyFlags: ['phase-dir'], passthroughAfter: '--' },
   'review-scope.carry': { positionals: 2, valueFlags: ['reviews-file', 'phase-dir'], requiredFlags: ['reviews-file', 'phase-dir'], nonEmptyFlags: ['reviews-file', 'phase-dir'] },
   'review-scope.append': { positionals: 2, valueFlags: ['reviews-file', 'block-file', 'phase-dir'], requiredFlags: ['reviews-file', 'block-file', 'phase-dir'], nonEmptyFlags: ['reviews-file', 'block-file', 'phase-dir'] },
+
+  // ─── external-job (#7282) ──────────────────────────────────────────────────
+  // Tokens after `--` are the scheduler command the adapter runs.
+  'external-job.submit': { positionals: 2, valueFlags: ['plan', 'phase', 'expected', 'verify', 'resume'], requiredFlags: ['plan', 'phase', 'expected', 'verify'], singleFlags: ['plan', 'phase', 'expected', 'verify', 'resume'], nonEmptyFlags: ['plan', 'phase', 'expected', 'verify', 'resume'], blankIsMissingFlags: ['plan', 'phase', 'expected', 'verify', 'resume'], passthroughAfter: '--' },
+  'external-job.poll': { positionals: 2, valueFlags: ['job', 'plan'], requiredFlags: ['job'], singleFlags: ['job', 'plan'], nonEmptyFlags: ['job', 'plan'], blankIsMissingFlags: ['job', 'plan'] },
+  'external-job.show': { positionals: 2, valueFlags: ['job'], requiredFlags: ['job'], singleFlags: ['job'], nonEmptyFlags: ['job'], blankIsMissingFlags: ['job'] },
 
   // ─── review pass history (#6699) ───────────────────────────────────────────
   // `--phase <N>` resolves the phase like every phase verb; `--phase-dir <dir>` names the directory outright.
@@ -1364,6 +1370,8 @@ export const WORKSTREAM_DEPENDENT: readonly string[] = deepFreeze([
   'uat.render-checkpoint', 'validate.agents', 'validate.consistency', 'validate.context', 'validate.health',
   'verification.all-summarized', 'verification.status', 'verify.codebase-drift', 'verify.context-drift',
   'verify.phase-completeness', 'verify.schema-drift', 'write-profile',
+  // #7282: both read `external_job.*` from the config of the workstream.
+  'external-job.poll', 'external-job.submit',
 ] as string[]);
 
 /** The other verbs: the answer is the same with and without a workstream. */
@@ -1371,7 +1379,8 @@ export const WORKSTREAM_INDEPENDENT: readonly string[] = deepFreeze([
   'agent.classify-failure', 'capability.outdated', 'capability.remove', 'capability.trust', 'capability.trust.list',
   'capability.trust.revoke', 'check.predicate', 'check.prohibition-enforcement', 'check.tdd-red-evidence',
   'classify-confidence', 'commit-docs-guard.disable', 'commit-docs-guard.enable', 'config-save-defaults',
-  'context-predicates', 'current-timestamp', 'detect-custom-files', 'eval.score', 'extract-messages', 'from-gsd2',
+  'context-predicates', 'current-timestamp', 'detect-custom-files', 'eval.score',
+  'external-job.show', 'extract-messages', 'from-gsd2',
   'frontmatter.get', 'frontmatter.merge', 'frontmatter.set', 'frontmatter.validate', 'generate-slug',
   'ingest-docs.cycle-check', 'init.list-workspaces', 'init.remove-workspace', 'intel.extract-exports',
   'intel.patch-meta', 'lane-evidence-clear', 'lane-evidence-persist', 'lane-evidence-read', 'learnings.copy',

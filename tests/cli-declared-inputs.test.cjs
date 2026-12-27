@@ -174,6 +174,9 @@ describe('#6053 needs (rows 21-23)', () => {
     'worktree.record-agent:manifest': ['worktrees.json'],
   };
 
+  // The command a handler requires after `--`, which `needs` does not name.
+  const COMMANDS = { 'external-job.submit': ['--', 'true'] };
+
   /** The files those values name. */
   function writeInputs(project) {
     // `commit-to-subrepo` reads its files only in a project that has sub-repositories.
@@ -197,7 +200,7 @@ describe('#6053 needs (rows 21-23)', () => {
         flags.push(`--${member}`, ...(entry.flags[member] === 'boolean' ? [] : values ?? ['1']));
       }
     }
-    return [...entry.verb.split('.'), ...words, ...flags];
+    return [...entry.verb.split('.'), ...words, ...flags, ...(COMMANDS[entry.verb] ?? [])];
   }
 
   // `state advance-plan` answers an unreadable STATE.md, not a missing input.
@@ -289,7 +292,8 @@ describe('#6053 workstreamScoped (row 24)', () => {
   // Each only reads the config of the workstream, which equal output does not show.
   test('row 24: verbs that read only the config of the workstream are declared dependent', () => {
     for (const verb of ['check.decision-coverage-plan', 'check.decision-coverage-verify', 'check.decision-format',
-      'verification.status', 'validate.context', 'capability.list', 'review-lane.sections']) {
+      'verification.status', 'validate.context', 'capability.list', 'review-lane.sections',
+      'external-job.poll', 'external-job.submit']) {
       assert.equal(surface().specFor(verb).workstreamScoped, true, verb);
     }
   });

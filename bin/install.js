@@ -430,6 +430,7 @@ const {
   planProfileMarker,
   planDefaults,
   copilotEntries,
+  GSD_SCRIPTS_TOP_FILES,
 } = require(require('path').join(__dirname, '..', 'gsd-core', 'bin', 'lib', 'install-file-plan.cjs'));
 
 /**
@@ -10203,7 +10204,7 @@ function uninstall(isGlobal, runtime = DEFAULT_RUNTIME) {
   try { fs.unlinkSync(fixSlashUninstallPath); } catch (_) { /* best-effort */ }
 
   // Remove the capability registry generator scripts (#1920) — before the scripts/ rmdir
-  for (const gen of ['gen-capability-registry.cjs', 'gen-loop-host-contract.cjs']) {
+  for (const gen of GSD_SCRIPTS_TOP_FILES) {
     try { fs.unlinkSync(path.join(targetDir, 'scripts', gen)); } catch (_) { /* best-effort */ }
   }
 
@@ -11440,7 +11441,7 @@ function writeManifest(configDir, runtime = DEFAULT_RUNTIME, options = {}) {
 
   // Track the capability registry generator scripts (#1920) — top-level scripts/ files
   // not covered by the changeset/lib loops.
-  for (const gen of ['gen-capability-registry.cjs', 'gen-loop-host-contract.cjs']) {
+  for (const gen of GSD_SCRIPTS_TOP_FILES) {
     const genInstallPath = path.join(configDir, 'scripts', gen);
     if (fs.existsSync(genInstallPath)) {
       manifest.files['scripts/' + gen] = fileHash(genInstallPath);
@@ -12770,7 +12771,7 @@ function install(isGlobal, runtime = DEFAULT_RUNTIME, options = {}) {
     // gsd-core/CHANGELOG.md is sourced from the repo root (not src/gsd-core)
     // and gsd-core/.gsd-runtime is generated at install time — neither appears
     // in the directory walks, so record them explicitly.
-    for (const standalone of ['gsd-core/CHANGELOG.md', 'gsd-core/.gsd-runtime', 'scripts/fix-slash-commands.cjs', 'scripts/gen-capability-registry.cjs', 'scripts/gen-loop-host-contract.cjs']) {
+    for (const standalone of ['gsd-core/CHANGELOG.md', 'gsd-core/.gsd-runtime', 'scripts/fix-slash-commands.cjs', ...GSD_SCRIPTS_TOP_FILES.map((file) => `scripts/${file}`)]) {
       if (codexPreInstallManagedFiles.has(standalone)) continue;
       const resolved = resolveInstallRelativePath(targetDir, standalone);
       if (!resolved) continue;
@@ -13967,7 +13968,7 @@ function install(isGlobal, runtime = DEFAULT_RUNTIME, options = {}) {
   {
     const capGenDestDir = path.join(targetDir, 'scripts');
     fs.mkdirSync(capGenDestDir, { recursive: true });
-    for (const gen of ['gen-capability-registry.cjs', 'gen-loop-host-contract.cjs']) {
+    for (const gen of GSD_SCRIPTS_TOP_FILES) {
       const genSrc = path.join(src, 'scripts', gen);
       const genDest = path.join(capGenDestDir, gen);
       if (!fs.existsSync(genSrc)) {
