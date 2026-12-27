@@ -51,6 +51,7 @@ passed: 0
 issues: 0
 pending: [N]
 skipped: 0
+blocked: 0
 
 ## Gaps
 

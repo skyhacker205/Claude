@@ -5077,6 +5077,42 @@
       "workstreamScoped": true
     },
     {
+      "verb": "uat.record-result",
+      "aliases": [
+        "uat record-result"
+      ],
+      "positionals": 4,
+      "flags": {
+        "blocked-by": "value",
+        "commit": "boolean",
+        "deferred": "boolean",
+        "message": "value",
+        "reason": "value",
+        "reason-file": "value",
+        "replace": "boolean",
+        "result": "value",
+        "severity": "value"
+      },
+      "required": [],
+      "needs": [
+        [
+          "<2>"
+        ],
+        [
+          "result"
+        ]
+      ],
+      "workstreamScoped": true,
+      "eq": [
+        "blocked-by",
+        "message",
+        "reason",
+        "reason-file",
+        "result",
+        "severity"
+      ]
+    },
+    {
       "verb": "uat.render-checkpoint",
       "aliases": [
         "uat render-checkpoint"
