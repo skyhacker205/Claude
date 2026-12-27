@@ -88,6 +88,7 @@ Compute review and fix report paths:
 
 ```bash
 REVIEW_PATH="${PHASE_DIR}/${PADDED_PHASE}-REVIEW.md"
+rm -f "${REVIEW_PATH%.md}.unverified"
 FIX_REPORT_PATH="${PHASE_DIR}/${PADDED_PHASE}-REVIEW-FIX.md"
 for _s in REVIEW REVIEW-FIX REVIEW-FIX.previous REVIEW-CARRIED REVIEW.iter2 REVIEW.iter3 REVIEW-FIX.iter2 REVIEW-FIX.iter3; do
   _f="${PHASE_DIR}/${PADDED_PHASE}-$_s.md"
@@ -328,6 +329,7 @@ if [ "$AUTO_MODE" = "true" ]; then
   # proves zero scope; an unusable value keeps looping, a missing report stops below.
   # Written out at both places: no shell function survives Agent().
   NO_SCOPE_LEFT=false
+  REREVIEW_FAILED=false
   if awk '{sub(/\r$/,"")} NR==1{if(!/^---$/)exit;next} /^---/{c=1;exit} !n&&/^findings_in_scope:[ \t]*[0-9]+[ \t]*$/{n=1;z=/:[ \t]*0+[ \t]*$/} END{exit !(c&&z)}' 2>/dev/null <"${FIX_REPORT_PATH}"; then
     NO_SCOPE_LEFT=true
     echo "No findings in fix scope (${FIX_SCOPE}) — skipping the re-review loop. Out-of-scope findings remain in ${REVIEW_PATH}."
@@ -349,6 +351,7 @@ if [ "$AUTO_MODE" = "true" ]; then
     
     echo "Re-reviewing phase ${PHASE_ARG} at ${REVIEW_DEPTH} depth..."
     
+    # Backup previous REVIEW.md
     if [ -f "${REVIEW_PATH}" ]; then
       cp "${REVIEW_PATH}" "${REVIEW_PATH%.md}.iter${ITERATION}.md" 2>/dev/null || true
     fi
@@ -390,6 +393,15 @@ if [ "$AUTO_MODE" = "true" ]; then
     " 2>/dev/null)
     gsd_run query review.check-ids --phase-dir "$PHASE_DIR" --raw ${GSD_WS:+--ws=${GSD_WS##* }} || :
     
+    # #6916: REVIEW.md still equal to its backup = a refused Write.
+    PRE="${REVIEW_PATH%.md}.iter${ITERATION}.md"
+    if [ -z "$NEW_STATUS" ] || [ "$NEW_STATUS" = "unknown" ] \
+      || [ ! -f "$PRE" ] || cmp -s "$PRE" "$REVIEW_PATH"; then
+      REREVIEW_FAILED=true; : > "${REVIEW_PATH%.md}.unverified"
+      echo "Warning: Iteration ${ITERATION} re-review wrote no valid new ${REVIEW_PATH};"
+      echo "Fixes unverified."
+      break
+    fi
     if [ "$NEW_STATUS" = "clean" ]; then
       # Converged: REVIEW.md stays `status: clean`, which `cleanup_iteration_backups` reads.
       echo ""
@@ -428,7 +440,9 @@ if [ "$AUTO_MODE" = "true" ]; then
   done
   
   # After loop: ITERATION == MAX_ITERATIONS also holds on final-iteration convergence; re-derive it from the review left.
-  if [ "$NO_SCOPE_LEFT" = false ] && [ $ITERATION -ge $MAX_ITERATIONS ]; then
+  : "${REREVIEW_FAILED:=false}"
+  if [ "$NO_SCOPE_LEFT" = false ] && [ "$REREVIEW_FAILED" = false ] &&
+    [ $ITERATION -ge $MAX_ITERATIONS ]; then
     LOOP_END_STATUS=$(REVIEW_PATH="${REVIEW_PATH}" node -e "
       const fs = require('fs');
       try {
@@ -529,14 +543,8 @@ else
 fi
 
 if [ "$COMMIT_DOCS" = "true" ]; then
-  # #3190: --auto's re-review loop overwrote REVIEW.md each iteration
-  # (auto_iteration_loop), but the only prior REVIEW.md commit is the
-  # initial code-review pass (iteration-1 content). Stage the converged
-  # REVIEW.md alongside REVIEW-FIX.md in this single docs commit so the two
-  # committed artifacts agree. Non-auto single-pass runs never rewrite
-  # REVIEW.md, so it is left untouched (guarded on AUTO_MODE).
-  # #5527: stage REVIEW.md even when the fix report is invalid/missing, else the
-  # rewritten tracked REVIEW.md stays dirty. A malformed report is never staged.
+  # #3190: only --auto rewrites REVIEW.md. #5527: stage it even when the fix report is
+  # invalid/missing; a malformed report is never staged.
   COMMIT_FILES=()
   COMMIT_MSG="docs(${PADDED_PHASE}): update code review report"
   if [ "$HAS_STATUS" = "valid" ]; then
@@ -544,7 +552,11 @@ if [ "$COMMIT_DOCS" = "true" ]; then
     COMMIT_MSG="docs(${PADDED_PHASE}): add code review fix report"
   fi
   if [ "$AUTO_MODE" = "true" ] && [ -f "${REVIEW_PATH}" ]; then
-    COMMIT_FILES+=("${REVIEW_PATH}")
+    if [ -f "${REVIEW_PATH%.md}.unverified" ]; then
+      echo "Not committing ${REVIEW_PATH}: unverified."
+    else
+      COMMIT_FILES+=("${REVIEW_PATH}")
+    fi
   fi
   # #7304: commit a tracked report's removal by the loop, unless present_results restores it.
   REMOVED=()
@@ -605,7 +617,7 @@ if [ "$AUTO_MODE" = "true" ]; then
   # Anything but a proven-clean final review RETAINS the backups. An unreadable or unparseable
   # review is not evidence of convergence, and retaining costs a few scratch files where deleting
   # costs the post-mortem trail the retention rule exists for.
-  if [ "$FINAL_STATUS" = "clean" ]; then
+  if [ "$FINAL_STATUS" = "clean" ] && [ ! -f "${REVIEW_PATH%.md}.unverified" ]; then
     # Converged: the backups are spent scratch and go.
     if [ "${#BACKUP_FILES[@]}" -gt 0 ]; then
       if [ "$COMMIT_DOCS" = "true" ]; then
@@ -694,6 +706,7 @@ if [ ! -f "${FIX_REPORT_PATH}" ]; then
   fi
   echo "Retry: /gsd:code-review ${PHASE_ARG} --fix"
   echo ""
+  rm -f "${REVIEW_PATH%.md}.unverified"
   echo "═══════════════════════════════════════════════════════════════"
   exit 1
 fi
@@ -738,6 +751,8 @@ if [ "$AUTO_MODE" = "true" ]; then
   echo "  Iterations:      ${ITERATION_COUNT}"
 fi
 echo "  Status:          ${FIX_STATUS}"
+[ -f "${REVIEW_PATH%.md}.unverified" ] &&
+  echo "  Unverified:      no valid new REVIEW.md; /gsd:code-review ${PHASE_NUMBER}"
 echo ""
 echo "───────────────────────────────────────────────────────────────"
 echo ""
@@ -755,7 +770,7 @@ if [ "${FINDINGS_IN_SCOPE:-}" = "0" ]; then
     echo "  /gsd:code-review ${PHASE_NUMBER} --fix --all  — Include them in the fix scope"
     echo ""
   fi
-elif [ "$FIX_STATUS" = "all_fixed" ]; then
+elif [ "$FIX_STATUS" = "all_fixed" ] && [ ! -f "${REVIEW_PATH%.md}.unverified" ]; then
   EARLIER=$(gsd_run query review.open-findings --phase-dir "$PHASE_DIR" --scope "$FIX_SCOPE" --fix-report "$FIX_REPORT_PATH" --format summary ${GSD_WS:+--ws=${GSD_WS##* }}) || EARLIER="the review history could not be read"
   if [ -z "$EARLIER" ]; then echo "✓ All issues resolved."; else echo "⚠ ${EARLIER}."; fi
   echo ""
@@ -764,6 +779,9 @@ elif [ "$FIX_STATUS" = "all_fixed" ]; then
   echo "Next step:"
   if [ -z "$EARLIER" ]; then echo "  /gsd:verify-work  — Verify phase completion"; else echo "  /gsd:code-review ${PHASE_NUMBER} --fix$([ "$FIX_SCOPE" = all ] && echo ' --all')  — Fix them (see ${PADDED_PHASE}-REVIEW-DISPOSITION.md)"; fi
   echo ""
+elif [ "$FIX_STATUS" = "all_fixed" ]; then
+  echo "Full report: ${FIX_REPORT_PATH}"
+  echo "Next step: /gsd:code-review ${PHASE_NUMBER}"
 fi
 ```
 
@@ -784,6 +802,7 @@ fi
 
 ```bash
 echo "═══════════════════════════════════════════════════════════════"
+rm -f "${REVIEW_PATH%.md}.unverified"
 ```
 </step>
 

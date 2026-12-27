@@ -921,8 +921,11 @@ After agent completes successfully, verify REVIEW.md was created and has valid s
 : "${GSD_WS?}"
 REVIEW_PATH="${PHASE_DIR}/${PADDED_PHASE}-REVIEW.md"
 HAS_STATUS=""
-if [ -f "${REVIEW_PATH}" ]; then
-  # Validate REVIEW.md has valid YAML frontmatter with status field
+# #6916: equal to the newest pass archive = not replaced.
+if cmp -s "$REVIEW_PATH" "$(shopt -s nullglob 2>/dev/null || setopt NULL_GLOB; printf '%s\n' "$PHASE_DIR/${PADDED_PHASE}-REVIEW.pass-"*.md | sort -V | tail -n1)"; then
+  HAS_STATUS=stale
+  echo "Error: ${REVIEW_PATH} not replaced; not committing, no fix."
+elif [ -f "${REVIEW_PATH}" ]; then
   HAS_STATUS=$(REVIEW_PATH="${REVIEW_PATH}" node -e "
     const fs = require('fs');
     const content = fs.readFileSync(process.env.REVIEW_PATH, 'utf-8');
@@ -942,7 +945,7 @@ if [ -f "${REVIEW_PATH}" ]; then
     fi
   else
     echo "Warning: REVIEW.md exists but has invalid or missing frontmatter (no status field)."
-    echo "Agent may have produced malformed output. Not committing. Review manually: ${REVIEW_PATH}"
+    echo "Not committing. Review manually: ${REVIEW_PATH}"
   fi
 else
   echo "Warning: Agent completed but REVIEW.md not found at ${REVIEW_PATH}. This may indicate an agent issue."
@@ -957,6 +960,7 @@ fi
 if [ -n "${LANE_RUN_DIR:-}" ] && { [ -z "$KEEP_AUTO" ] || [ -z "$(gsd_run lane-evidence-read "$REVIEW_PATH" || true)" ]; }; then
   rm -rf "$LANE_RUN_DIR"
 fi
+[ "$HAS_STATUS" != stale ] || exit 1
 ```
 </step>
 
@@ -966,8 +970,6 @@ If `section_manifest` is `null` or `"dispatch-fix"` is in its `included` list: r
 
 <step name="present_results">
 Read the REVIEW.md YAML frontmatter to extract finding counts.
-
-Extract frontmatter between `---` delimiters first to avoid matching values in the review body:
 
 ```bash
 # Extract only the YAML frontmatter block (between first two --- lines)
