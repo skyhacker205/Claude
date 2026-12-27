@@ -2,7 +2,7 @@
 
 Skip this step entirely if `$RESUME_BATCH_ID` is empty.
 
-From the caller: `RESUME_BATCH_ID`. Write its value into each block that reads it.
+From the caller: `RESUME_BATCH_ID`, `GSD_WS`. Write their values into each block that reads them.
 
 Resume re-derives eligibility via the batch's own `resumeBatch` propagation —
 it is the single source of truth for which items are still runnable. Never

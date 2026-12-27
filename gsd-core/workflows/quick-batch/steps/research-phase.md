@@ -2,7 +2,7 @@
 
 Skip this step entirely if NOT `$RESEARCH_MODE`.
 
-From the caller: `ITEM_COUNT`, `BATCH_ID`, `CAPACITY`, `ISOLATION`, `JOBS`, `quick_dir`, `quick_batches_dir`. Write their values into each block that reads them.
+From the caller: `ITEM_COUNT`, `BATCH_ID`, `CAPACITY`, `ISOLATION`, `JOBS`, `quick_dir`, `quick_batches_dir`, `GSD_WS`. Write their values into each block that reads them.
 
 Dispatched BEFORE planning, for every not-yet-researched item in the batch —
 row 16 of the design's behavior table. Research is not worktree-isolated (it

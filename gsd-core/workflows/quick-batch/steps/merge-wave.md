@@ -4,7 +4,7 @@ Skip entirely if `$ISOLATION == "none"` — nothing was worktree-isolated,
 there is nothing to merge (executors already committed to the primary
 checkout in Step 6).
 
-From the caller: `ITEM_COUNT`, `BATCH_ID`, `quick_dir`, `quick_batches_dir`. Write their values into each block that reads them.
+From the caller: `ITEM_COUNT`, `BATCH_ID`, `quick_dir`, `quick_batches_dir`, `GSD_WS`. Write their values into each block that reads them.
 
 **Merge rounds.** Repeat until no wave has a mergeable prefix left (bounded
 by `$ITEM_COUNT` rounds):

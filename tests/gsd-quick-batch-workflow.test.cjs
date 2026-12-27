@@ -514,13 +514,15 @@ function runBatchInit(interpreter, { file = null, workstream = '', relative = fa
       'gsd_run() { node "$TOOLS" "$@"; }',
       // The inline list: the mktemp block makes the file, the copy stands for the Write tool.
       ...(file === null && text === null && preset === null ? [batchInitFence('$(mktemp'), 'cat "$LIST" > "$TASK_FILE"'] : []),
-      batchInitFence('quick-batch create --file').replace('$ARGUMENTS', () => typed),
+      batchInitFence('gsd_run quick-batch create').replace('$ARGUMENTS', () => typed),
       `printf 'QB_CREATE_RC=%s\\n' "$QB_CREATE_RC"`,
     ].join('\n');
     const env = isolatedEnv({ home: dir, override: {
       TOOLS: path.join(__dirname, '..', 'gsd-core', 'bin', 'gsd-tools.cjs'),
       quick_dir: relative ? path.relative(repo, quickDir) : quickDir,
-      LIST: path.join(dir, 'list'), GSD_WS: workstream ? `--ws ${workstream}` : '',
+      LIST: path.join(dir, 'list'),
+      // As Step 1 of quick-batch.md prints them (#6532).
+      VALIDATE_MODE: 'false', RESEARCH_MODE: 'false', GSD_WS: workstream ? `--ws ${workstream}` : '',
       GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@example.test',
       GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@example.test',
       ...(presetPath ? { TASK_FILE: presetPath } : {}),

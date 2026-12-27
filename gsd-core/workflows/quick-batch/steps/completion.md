@@ -1,6 +1,6 @@
 **Step 9: Completion**
 
-From the caller: `ITEM_COUNT`, `BATCH_ID`, `quick_dir`, `quick_batches_dir`. Write their values into each block that reads them.
+From the caller: `ITEM_COUNT`, `BATCH_ID`, `quick_dir`, `quick_batches_dir`, `GSD_WS`. Write their values into each block that reads them.
 
 For every item that merged successfully in Step 7 AND (NOT `$VALIDATE_MODE`,
 OR Step 8 routed it to `complete`): call `completeQuickItem` via its CLI verb
@@ -32,7 +32,7 @@ gsd_run quick-batch complete \
   --raw ${GSD_WS:+--ws=${GSD_WS##* }}
 ```
 
-The result's `warnings` is non-empty when the description was over 240 characters: the row is
+The result's `state_path` is the STATE.md that got the row; the final commit stages it. The result's `warnings` is non-empty when the description was over 240 characters: the row is
 still written in full (#5830). Show each warning under that item in the final report.
 
 Items NOT reaching this call — `human_needed`, `failed` (planner/checker/
@@ -43,6 +43,7 @@ applicable.
 
 **Final commit.** Stage every artifact produced this run (PLAN.md, SUMMARY.md,
 `--research` RESEARCH.md, `--validate` VERIFICATION.md, per item, plus
+every `state_path` the `complete` calls returned, or with no such call
 `{planning_root}/STATE.md` (`{planning_root}`: the active scope's root, from `planning.inspect`)) and commit:
 `$BATCH_ARTIFACT_FILES` is a bash ARRAY (not a plain string — a plain
 space-joined string re-splits unpredictably under `set -f`/globbing and
@@ -77,13 +78,13 @@ Batch ${BATCH_ID}: ${ITEM_COUNT} item(s)
   Needs review: ${human_needed_count}
   Blocked: ${blocked_count}
 
-${failed_count + human_needed_count > 0 ? 'Resume after resolving: /gsd:quick-batch --resume ' + BATCH_ID : ''}
+${failed_count + human_needed_count > 0 ? 'Resume after resolving: /gsd:quick-batch ' + (GSD_WS ? GSD_WS + ' ' : '') + '--resume ' + BATCH_ID : ''}
 ---
 ```
 
 If EVERY item is `complete`, this is a clean finish — no further action
 needed. If any item is `failed`/`human_needed`/`blocked`, the batch stays
 resumable: fix the underlying issue (or accept the failure), then re-run
-`/gsd:quick-batch --resume ${BATCH_ID}` — `resumeBatch`'s own propagation
+`/gsd:quick-batch --resume ${BATCH_ID}`, with the run's `--ws` if it had one — `resumeBatch`'s own propagation
 (unmodified from Phase 3) re-evaluates eligibility from the current state, no
 special quick-batch-side recovery logic needed.
